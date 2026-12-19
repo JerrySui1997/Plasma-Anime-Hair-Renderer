@@ -1,12 +1,12 @@
-# Plasma Hair
+# Plasma Anime Hair Renderer
 
-A technical art and rendering project from **Sunny Outbreak**. Vela’s butterfly cut uses 64 lock guides to drive 27,532 visible strands. This repository includes the production guide solver and strand shaders, a replay of three real Vela locks, and current in-game captures.
+**To our knowledge, this is one of the internet’s first public demos to show real-time anime strand rendering in a game alongside its production solver and shader source.** We take the technique further in **Sunny Outbreak** with 27,532 individually shaded strands, 64 simulated lock guides, directional highlights, inked silhouettes and a feathered hairline. This repository includes the production guide solver and strand shaders, a replay of three real Vela locks, and current in-game captures.
 
 ![Vela in Sunny Outbreak with the fitted, feathered forehead roots](docs/media/front.jpg)
 
 ## Guide-to-render demo
 
-[Open the interactive demo](https://jerrysui1997.github.io/PlasmaHair/). To view it locally, clone or download the repository and open [docs/index.html](docs/index.html).
+[Open the interactive demo](https://jerrysui1997.github.io/Plasma-Anime-Hair-Renderer/). To view it locally, clone or download the repository and open [docs/index.html](docs/index.html).
 
 Scrub a run, stop, turn and jump. Compare the same three locks as nine guide knots and as 16 sampled follower paths per lock. Toggle the rest pose and fitted contact knots, then open the readout to see full lock counts and root and tip offsets in millimetres. Both diagrams use the same orthographic projection. The finished image is a fixed capture of the full groom under game lighting.
 

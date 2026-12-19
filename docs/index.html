@@ -17,23 +17,22 @@
       <p>Vela’s butterfly cut from nine-point guides to 27,532 rendered strands.</p>
     </header>
     <section aria-labelledby="montage">
-      <h2 id="montage">Watch the technical art montage</h2>
+      <h2 id="montage">Watch the in-engine hair montage</h2>
       <figure class="montage">
-        <video controls playsinline preload="metadata" poster="media/montage-poster.jpg" aria-label="Plasma Anime Hair Renderer technical art montage">
-          <source src="media/plasma-anime-hair-montage.mp4" type="video/mp4">
+        <video controls playsinline preload="metadata" poster="media/vela-in-engine-poster.jpg" aria-label="Vela’s hair and live debug views in Sunny Outbreak">
+          <source src="media/vela-in-engine-montage.mp4" type="video/mp4">
         </video>
-        <figcaption>48 seconds · in-game captures and animated solver replay · silent</figcaption>
+        <figcaption>25 seconds · continuous Sunny Outbreak DX12 footage · silent</figcaption>
       </figure>
-      <p><a href="media/plasma-anime-hair-montage.mp4">Open or download the MP4</a></p>
+      <p><a href="media/vela-in-engine-montage.mp4">Open or download the MP4</a></p>
       <details>
         <summary>Montage transcript</summary>
         <ol>
-          <li><strong>0:00 · Vela in Sunny Outbreak.</strong> The real-time groom has 27,532 rendered strands and 64 guide slots.</li>
-          <li><strong>0:05 · Hairline.</strong> Two brow sweeps and two short fillers spread the roots across the forehead. Fine strands fade in over 6 mm. Ink ramps in between 7 and 13 mm.</li>
-          <li><strong>0:12 · Artist controls.</strong> AniCharacter provides lock spines, width, depth, twist and taper. Artists set the layer order, clumping and density, and tune the hairline arc, forward sweep, spread and lift.</li>
-          <li><strong>0:20 · Guide-to-groom comparison.</strong> The same three locks play side by side as nine-point guides and 16 follower paths per lock. Each follower interpolates two adjacent guide offsets. A fixed rear game capture shows the finished groom.</li>
-          <li><strong>0:32 · Debug data.</strong> A rest pose overlay, fitted contact knots, strand counts and root and tip shifts show what the 60 Hz solver is doing. Engine checks include posed strand-to-mesh contact and optional GPU guide readback.</li>
-          <li><strong>0:40 · Lighting and ink.</strong> Matched daylight and local lamp captures show tangent-aligned sheen, transmission, deep opacity and inked lock contours on the same groom.</li>
+          <li><strong>0:00 · Hairline close-up.</strong> The camera passes across Vela’s refitted forehead and temple roots. Directional highlights shift through the view.</li>
+          <li><strong>0:05 · Live groom in motion.</strong> Watch the butterfly layers follow Vela as she runs, brakes, turns and jumps.</li>
+          <li><strong>0:10 · Matched guide comparison.</strong> The same motion and camera play side by side. The engine overlays three solved guides, pinned roots in white and fitted support knots in yellow. The readout shows strand counts and live root and tip offsets.</li>
+          <li><strong>0:15 · Follower strands by lock.</strong> The strand shader colors visible strands by their lock ID. Cyan, amber and violet identify the same guides from the previous view.</li>
+          <li><strong>0:20 · Hairline and ink.</strong> A second pass of the close-up highlights fine-root feathering in teal and the contour contribution in pink.</li>
         </ol>
       </details>
     </section>

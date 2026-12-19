@@ -24,6 +24,10 @@ The checked-in browser data stores three rear-lock samples from that asset and g
 The project’s full-body replay with the fitted groom found zero crossings on the four edited forehead locks over 190 poses. Rear locks still registered 2,023 contacts on frame 58. The forehead fix and full-body replay cover different portions of the groom.
 The published replay samples locks 51, 31 and 50 from left to right in its head-local projection. The checked browser data contains 91 frames and 48 sampled paths in total.
 
-## Technical art montage
+## In-engine hair montage
 
-The silent MP4 animates the published Vela CPU solver trace at half speed alongside fixed Sunny Outbreak captures. The paired lighting comparison uses the same three-quarter camera. The second capture uses the game review’s local portrait lamp mode. All game stills use the installed groom and strand resolve identified above.
+The 25-second film consists of five windowless Sunny Outbreak DX12 takes at 1280 × 720 and 30 fps. Gameplay advances at 60 Hz. The beauty, guide and lock-color passes repeat the same control input and camera. The guide overlay reads the current CPU solver pose. White crosses are pinned roots. Yellow crosses indicate knots with fitted support planes.
+
+The strand resolve uses the fourth component of pose row 54 for the optional capture diagnostics. Mode 4 colors the visible sample by its packed lock ID. Mode 5 displays root feathering in teal and contour contribution in pink. The capture host defaults this field to zero and keeps the normal shading active. The Sunny review host supplies the debug draw, camera and inputs.
+
+The video uses the installed Player.sunny identified above. Its diagnostic ThreadResolve.plShader SHA-256 is F5EB1BE4F08D759D7FFF157F48B2C7D37627B1C18F1B058F8936C9AB4EF10863.

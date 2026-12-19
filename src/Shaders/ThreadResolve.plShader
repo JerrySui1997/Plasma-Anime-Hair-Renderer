@@ -201,6 +201,20 @@ float4 main(PS_IN input,out float depth:SV_Depth):SV_Target {
     float edge=(packed&255u)/255.,rim=(packed>>8)/255.;
     float3 color=sum.rgb/sum.w;
     float ink=accentInk((guidePoint-PlayerRig[49].xyz)*1000.,nearest)*smoothstep(.12,.83,edge);
+    uint review=(uint)PlayerRig[54].w;
+    if(review==4u){
+        float phase=-1.-PlayerRest[(uint)PlayerRig[48].x+guideID].n0.w;
+        uint lock=(uint)(phase>=128.?phase-128.:phase);
+        float3 tint=lock==51u?float3(.10,.93,.68):lock==31u?float3(1.,.48,.10):
+                    lock==50u?float3(.68,.30,.98):float3(.20,.24,.36);
+        return float4(tint*(.70+.30*saturate(dot(color,float3(.5,.8,.3)))),saturate(alpha));
+    }
+    if(review==5u){
+        float3 diagnostic=.16+.30*saturate(dot(color,float3(.5,.8,.3)));
+        diagnostic=lerp(diagnostic,float3(.96,.30,.68),weights.x*max(rim,ink));
+        diagnostic=lerp(diagnostic,float3(.10,.95,.80),saturate(3.*(1.-weights.y)));
+        return float4(diagnostic,saturate(alpha));
+    }
     color=lerp(color,lineColor+color*.035,weights.x*max(.58*rim,.96*ink));
     float4 resolved=threadHistory(int2(input.Position.xy),guideID,guideT,nearest,float4(color,sum.w/(scale*scale)));
     return float4(Film(resolved.rgb,input.Position.xy*ViewportSize.zw,9),resolved.a);

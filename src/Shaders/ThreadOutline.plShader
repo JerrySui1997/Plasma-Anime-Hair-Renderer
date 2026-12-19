@@ -1,0 +1,60 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+CAMERA_MODE
+
+[COMPUTESHADER]
+#include <Shaders/Common/GlobalConstants.h>
+#include <Shaders/ThreadView.h>
+StructuredBuffer<uint2> ThreadSamples BIND_GROUP(BG_RENDER_PASS);
+RWStructuredBuffer<float> ThreadInk BIND_GROUP(BG_RENDER_PASS);
+
+// Distinguish a depth break inside the cut from open space outside the whole groom.
+float2 gap(int2 p,float z) {
+    if(any(uint2(p)>=threadExtent()))return 0.;
+    uint2 v=ThreadSamples[strandIndex(p)];
+    float behind=threadDepth(v.x)-z;
+    float opacity=threadOpacity(v.y/4096.);
+    return 1.-opacity*float2(1.-smoothstep(5.,16.,behind),1.);
+}
+float2 silhouette(int2 p,int2 step,float z){
+    float2 nearGap=gap(p+step,z);
+    if(nearGap.x<.01)return 0.;
+    return nearGap*gap(p+step*2,z);
+}
+void contour(uint2 id,int2 origin,int scale){
+    uint at=id.x+id.y*(uint)ViewportSize.x;
+    int2 tile=(int2(id.xy)-origin)*scale;
+    if(any(tile<0)||any(tile+scale>int2(threadExtent())))return;
+    float2 ink=0.;
+    float mass=0.;
+    // Grow from one to three display pixels as the camera closes in.
+    float ppm=abs(GetCameraToScreenMatrix()[1][1])*.0005*ViewportSize.y/max(.001,hairClip(PlayerRig[49].xyz).w);
+    int width=clamp(int(round(scale*(1.+2.*smoothstep(.34,1.95,ppm)))),1,6);
+    [loop]for(int j=0;j<scale;j++)[loop]for(int i=0;i<scale;i++){
+        int2 p=tile+int2(i,j);
+        uint2 v=ThreadSamples[strandIndex(p)];
+        if(!v.y)continue;
+        float alpha=saturate(v.y/4096.);
+        float z=threadDepth(v.x);
+        int2 h=int2(width,0),k=int2(0,width);
+        float2 x=max(silhouette(p,h,z),silhouette(p,-h,z));
+        float2 y=max(silhouette(p,k,z),silhouette(p,-k,z));
+        ink+=alpha*saturate(sqrt(x*x+y*y));
+        mass+=alpha;
+    }
+    float2 masks=round(255.*ink/max(.001,mass));
+    ThreadInk[at]=masks.x+256.*masks.y;
+}
+[numthreads(8,8,1)]
+void main(uint3 id:SV_DispatchThreadID){
+    int2 origin;int scale;
+    float3 bounds=threadBounds();
+    threadGrid(bounds,origin,scale);
+    int2 start=max(int2(0,0),int2(floor(bounds.xy-bounds.z)));
+    int2 end=min(int2(ViewportSize.xy),int2(ceil(bounds.xy+bounds.z))+1);
+    [loop]for(int y=start.y+int(id.y);y<end.y;y+=320)
+        [loop]for(int x=start.x+int(id.x);x<end.x;x+=320)
+            contour(uint2(x,y),origin,scale);
+}

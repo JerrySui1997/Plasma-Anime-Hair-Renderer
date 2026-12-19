@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An interactive guide and strand breakdown of Vela’s hair in Sunny Outbreak.">
+  <title>Plasma Hair · Vela strand study</title>
+  <link rel="stylesheet" href="study.css">
+  <script defer src="trace.js"></script>
+  <script defer src="study.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="context">Sunny Outbreak / Technical art</p>
+      <h1>Plasma Hair</h1>
+      <p>Vela’s butterfly cut from nine-point guides to 27,532 rendered strands.</p>
+    </header>
+    <section aria-labelledby="compare">
+      <h2 id="compare">Guides to finished groom</h2>
+      <p>Three sampled rear locks. Each colour follows the same lock through both diagrams. The in-game capture shows the full groom from a rear perspective.</p>
+      <div class="views">
+        <figure><canvas id="guides" role="img" aria-label="Rear projection of three animated nine-point guides"></canvas>
+          <figcaption><strong>Guides</strong> · fixed roots, nine stations per lock</figcaption></figure>
+        <figure><canvas id="strands" role="img" aria-label="Same guide displacements applied to sampled follower strands"></canvas>
+          <figcaption><strong>Follower strands</strong> · 16 sampled paths per lock</figcaption></figure>
+        <figure class="render"><img src="media/rear.jpg" alt="Vela’s finished rear groom rendered in Sunny Outbreak">
+          <figcaption><strong>In-game render</strong> · strand lighting, deep opacity and contour resolve</figcaption></figure>
+      </div>
+      <div class="controls">
+        <button type="button" id="play">Play replay</button>
+        <label class="timeline" for="time">Replay time <input id="time" type="range" min="0" value="0" step="1"></label>
+        <output id="clock" for="time"></output>
+        <label><input id="rest" type="checkbox"> Rest pose</label>
+        <label><input id="planes" type="checkbox"> Contact knots</label>
+      </div>
+      <p id="legend"></p>
+      <p class="note">The engine solver ran at 60 Hz. This viewer plays back sampled guide offsets at 30 Hz and interpolates the follower stations as the strand shader does. The game image stays fixed while you scrub.</p>
+      <details>
+        <summary>Inspect the selected frame</summary>
+        <div class="readout"><table><thead><tr><th>Lock</th><th>Full strand count</th><th>Fitted planes</th><th>Root offset</th><th>Tip offset</th></tr></thead><tbody id="values"></tbody></table></div>
+        <p id="metrics"></p>
+        <p>Contact knots show where planes were fitted in the rest pose. Plane activation and posed mesh intersections are separate checks.</p>
+      </details>
+    </section>
+    <section aria-labelledby="hairline">
+      <h2 id="hairline">Fitted forehead roots</h2>
+      <div class="portraits">
+        <figure><img src="media/front.jpg" alt="Front game capture showing Vela’s softened roots and center part"><figcaption>Front · the feathered roots follow the forehead arc.</figcaption></figure>
+        <figure><img src="media/profile.jpg" alt="Three-quarter game capture showing Vela’s temple layers and strand highlights"><figcaption>Three-quarter · the side sweeps retain their ink outlines and lobe highlights.</figcaption></figure>
+      </div>
+      <p>Four brow locks were refitted. The strand resolve begins its outline ramp at 7 mm and reaches full weight by 13 mm. Fine forehead fibres fade in over their first 6 mm.</p>
+    </section>
+    <footer><a href="https://github.com/JerrySui1997/PlasmaHair">Source and integration notes on GitHub</a></footer>
+  </main>
+</body>
+</html>

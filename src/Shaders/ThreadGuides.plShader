@@ -1,0 +1,54 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+CAMERA_MODE
+
+[COMPUTESHADER]
+#include <Shaders/Common/GlobalConstants.h>
+StructuredBuffer<float4> LockPoints BIND_GROUP(BG_RENDER_PASS);
+StructuredBuffer<float4> LockRest BIND_GROUP(BG_RENDER_PASS);
+StructuredBuffer<float4> LockLimits BIND_GROUP(BG_RENDER_PASS);
+StructuredBuffer<float4> LockPose BIND_GROUP(BG_RENDER_PASS);
+RWStructuredBuffer<float4> ThreadPose BIND_GROUP(BG_RENDER_PASS);
+
+// Plasma supplies head-local positions. The projection, shadow and history passes share these offsets.
+[numthreads(64,1,1)]
+void main(uint3 id:SV_DispatchThreadID){
+    uint n=id.x;
+    if(n<52)ThreadPose[n]=LockPose[n];
+    float4 slot=LockLimits[n];
+    uint pointID=uint(slot.z);
+    float3 x=(LockPoints[pointID].xyz-LockRest[pointID].xyz)*slot.w;
+    uint2 range=uint2(slot.xy);
+    [loop]for(uint passIndex=0;passIndex<3;passIndex++){
+        bool moved=false;
+        [loop]for(uint j=0;j<range.y;j++){
+            float4 plane=LockLimits[range.x+j];
+            float gap=dot(x,plane.xyz)+plane.w;
+            if(gap<0.){x-=plane.xyz*gap;moved=true;}
+        }
+        if(!moved)break;
+    }
+    // LockPose carries the fitted chest and sleeve pose. The first two W values are LOD counts.
+    float4 anchor=LockPose[52+n];
+    if(n>1 && anchor.w!=0.){
+        float3 axis=LockPose[6].y*LockPose[9].xyz+LockPose[7].y*LockPose[10].xyz+LockPose[8].y*LockPose[11].xyz;
+        float delta=dot(x,axis);
+        if(delta*anchor.w<0.)x-=axis*delta*abs(anchor.w);
+    }
+    // A later plane can undo an earlier projection. Shrinking toward rest satisfies them together.
+    float safe=1.;
+    [loop]for(uint k=0;k<range.y;k++){
+        float4 plane=LockLimits[range.x+k];
+        float inward=-dot(x,plane.xyz);
+        if(inward>plane.w+.0000001)safe=min(safe,plane.w/inward);
+    }
+    uint lock=n/9;
+    float fraction=float(n%9)*.125;
+    float limit=.036*(lock<15?.38:lock==40?.58:1.)*fraction*fraction;
+    x*=min(safe,limit/max(length(x),.0000001));
+    ThreadPose[52+n]=float4(anchor.xyz+x,anchor.w);
+    // Keep the matching baseline for asynchronous motion and contact audits.
+    ThreadPose[52+576+n]=anchor;
+}

@@ -1,0 +1,62 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+CAMERA_MODE
+
+[COMPUTESHADER]
+#include <Shaders/Common/GlobalConstants.h>
+#include <Shaders/ThreadTile.h>
+RWStructuredBuffer<uint2> ThreadVisibility BIND_GROUP(BG_RENDER_PASS);
+void deposit(int2 px,uint key,float area) {
+    if(all(uint2(px)<threadExtent()) && area>.0005) {
+        uint at=strandIndex(px);
+        // Keep the two nearest samples in order, including contributors displaced by later threads.
+        uint old;
+        InterlockedMin(ThreadVisibility[at].x,key,old);
+        uint next=max(key,old);
+        if(next!=0xffffffffu){
+            uint layers=layerBase()+at;
+            InterlockedMin(ThreadVisibility[layers].x,next);
+        }
+        // Store total and near-hemisphere optical depths independently.
+        uint units=(uint)round(area*4096.);
+        if((key>>21)<1024u)InterlockedAdd(ThreadVisibility[layerBase()+at].y,units);
+        InterlockedAdd(ThreadVisibility[at].y,units);
+    }
+}
+#define THREAD_PROJECT
+#include <Shaders/ThreadView.h>
+#include <Shaders/ThreadShadow.h>
+StructuredBuffer<uint> ThreadOrder BIND_GROUP(BG_RENDER_PASS);
+Texture2D BaseTexture BIND_GROUP(BG_RENDER_PASS);
+
+[numthreads(64,1,1)]
+void main(uint3 id:SV_DispatchThreadID) {
+    uint count=(uint)PlayerRig[48].y;
+    float focal=abs(GetCameraToScreenMatrix()[1][1])*.5*ViewportSize.y;
+    float2 fade=strandFade(focal);
+    if((count&31u)==0){
+        if(fade.y==1. && id.x>=uint(PlayerRig[52].w))return;
+        if(fade.x==1. && id.x>=uint(PlayerRig[53].w))return;
+        if(id.x>=count)return;
+        id.x=ThreadOrder[id.x>>5]+(id.x&31u);
+    }else if(id.x>=count)return;
+    uint first=(uint)PlayerRig[48].x;
+    Trace s=PlayerRest[first+id.x];
+    float width=strandWidth(s,id.x,fade);
+    if(width<=0.)return;
+    s=movingThread(s,id.x);
+    // The atlas publishes the same sun slopes that project the city's shadows.
+    float2 slopes=(round(BaseTexture.Load(int3(1023,2048,0)).rg*255.)-128.)/64.;
+    float3 sun=normalize(float3(slopes,1));
+    float3 anchor=headPoint(PlayerRig[49].xyz);
+    castThread(sunSpace(headPoint(s.a.xyz)-anchor,sun),sunSpace(headPoint(s.b.xyz)-anchor,sun),width);
+    float3 a=hairScreen(hairClip(s.a.xyz)),b=hairScreen(hairClip(s.b.xyz));
+    float center=hairClip(PlayerRig[51].xyz).w*1000.;
+    int2 origin;int scale;
+    threadTile(origin,scale,0.);
+    a.xy=(a.xy+.5-origin)*scale-.5;
+    b.xy=(b.xy+.5-origin)*scale-.5;
+    rasterThread(a,b,id.x,width,2.15,focal*scale,center,threadQuantum(),threadExtent().x,threadExtent().y);
+}

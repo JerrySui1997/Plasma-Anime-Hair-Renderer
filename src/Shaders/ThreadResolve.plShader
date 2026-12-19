@@ -1,0 +1,207 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+CAMERA_MODE
+
+[RENDERSTATE]
+DepthTest = true
+DepthWrite = false
+CullMode = CullMode_None
+BlendingEnabled0 = true
+SourceBlend0 = Blend_SrcAlpha
+DestBlend0 = Blend_InvSrcAlpha
+SourceBlendAlpha0 = Blend_Zero
+DestBlendAlpha0 = Blend_One
+
+[VERTEXSHADER]
+#include <Shaders/Pipeline/FullscreenTriangleInterpolator.h>
+#include <Shaders/ThreadView.h>
+// Bound fragment work to the character. Keep full resolution and the native depth test.
+VS_OUT main(uint id:SV_VertexID,uint instance:SV_InstanceID){
+    VS_OUT result;
+#if CAMERA_MODE == CAMERA_MODE_STEREO
+    s_ActiveCameraEyeIndex=instance%2;
+    result.RenderTargetArrayIndex=s_ActiveCameraEyeIndex;
+#endif
+    float3 bounds=threadBounds();
+    float2 corner=float2(id==1 || id==4 || id==5,id==2 || id==3 || id==5);
+    float2 pixel=bounds.xy+.5+(2.*corner-1.)*(bounds.z+1.);
+    result.TexCoord0=saturate(pixel*ViewportSize.zw);
+    result.Position=float4(result.TexCoord0*float2(2.,-2.)+float2(-1.,1.),0.,1.);
+    return result;
+}
+
+[PIXELSHADER]
+#include <Shaders/Pipeline/FullscreenTriangleInterpolator.h>
+#include <Shaders/Common/GlobalConstants.h>
+Texture2D BaseTexture BIND_GROUP(BG_RENDER_PASS);
+SamplerState BaseTexture_AutoSampler BIND_GROUP(BG_RENDER_PASS);
+#define SUNPORT_STRAND_RECEIVER
+#include <Shaders/Debug/Sunport.h>
+#include <Shaders/ThreadView.h>
+#include <Shaders/ThreadShadow.h>
+#include <Shaders/ThreadLight.h>
+#include <Shaders/ThreadHistory.h>
+
+StructuredBuffer<float> ThreadContour BIND_GROUP(BG_RENDER_PASS);
+float visibleDensity(uint at){
+    uint2 tap=ThreadSamples[at];
+    float nearWeight=1.-smoothstep(-69.,0.,threadDepth(tap.x));
+    return lerp(float(tap.y),float(ThreadSamples[layerBase()+at].y),nearWeight)/4096.;
+}
+// A narrow elliptical filter follows the tangent and rejects unrelated depth layers.
+float strandDensity(int2 pixel,float2 axis,float z,float center){
+    float2 tangent=axis*rsqrt(max(dot(axis,axis),.00001));
+    float2 normal=float2(-tangent.y,tangent.x);
+    float total=center, mass=1.;
+    [unroll]for(int step=-2;step<=2;step++){
+        if(step==0)continue;
+        int2 delta=int2(round(tangent*step));
+        int2 p=pixel+delta;
+        if(any(uint2(p)>=threadExtent()))continue;
+        uint2 tap=ThreadSamples[strandIndex(p)];
+        if(tap.x==0xffffffffu)continue;
+        float depthError=threadDepth(tap.x)-z;
+        if(abs(depthError)>2.)continue;
+        float crossError=dot(normal,delta);
+        float w=exp2(-.32*step*step-4.*crossError*crossError-.064*depthError*depthError);
+        total+=w*min(visibleDensity(strandIndex(p)),2.*center);
+        mass+=w;
+    }
+    return total/mass;
+}
+// Head space in millimetres. Keep detached fringe and temple edges, spare the crown and back.
+float accentInk(float3 p,float distance){
+    float fringe=smoothstep(42.,88.,p.y)*(1.-smoothstep(140.,175.,p.z));
+    float cheek=smoothstep(-12.,24.,p.y)*smoothstep(-110.,-58.,p.z)*(1.-smoothstep(32.,84.,p.z));
+    float reach=smoothstep(112.,148.,abs(p.x))*(1.-smoothstep(46.,81.,p.z));
+    float sweep=p.y+48.*reach;
+    float wing=smoothstep(68.,107.,abs(p.x))*smoothstep(-84.,-30.,sweep);
+    wing*=smoothstep(-115.,-65.,p.z)*(1.-smoothstep(96.,148.,p.z));
+    float ppm=abs(GetCameraToScreenMatrix()[1][1])*.0005*ViewportSize.y/distance;
+    return max(max(fringe,cheek),wing)*smoothstep(.23,.95,ppm);
+}
+// Fade ink in beyond the scalp. Only strands authored with fine roots need a coverage ramp.
+float2 rootWeights(uint id,float3 p){
+    uint segment=id&31u;
+    if(PlayerRig[48].w==0. || segment>=8u)return 1.;
+    uint first=(uint)PlayerRig[48].x+id-segment;
+    Trace root=PlayerRest[first];
+    float mm=1000.*length(p-root.a.xyz);
+    float taper=1.-smoothstep(.82,.98,root.n1.w/max(.0001,PlayerRest[first+6u].n1.w));
+    // Keep the underlayer opaque where the two sweeps meet above the hairline.
+    float3 start=(root.a.xyz-PlayerRig[49].xyz)*1000.;
+    taper*=smoothstep(42.,88.,start.y)*(1.-smoothstep(140.,155.,start.z));
+    return float2(smoothstep(7.,13.,mm),1.-.84*taper*(1.-smoothstep(0.,6.,mm)));
+}
+// Expand the opaque hair mass into uncovered pixels. Sparse flyaways cannot seed a shell.
+float shellCoverage(int2 tile,int scale,out uint source){
+    int2 p=tile+scale/2;
+    source=0xffffffffu;
+    float ppm=abs(GetCameraToScreenMatrix()[1][1])*.0005*ViewportSize.y/max(.001,hairClip(PlayerRig[49].xyz).w);
+    int radius=max(1,int(round(scale*(.85+1.05*smoothstep(.25,1.85,ppm)))));
+    float mask=0.;
+    [unroll]for(int i=0;i<8;i++){
+        int2 d=int2((i&1)?1:-1,(i&2)?1:-1);
+        int2 q=p+(i<4?d*max(1,int(round(.707*radius))):(i<6?int2(d.x,0):int2(0,d.x))*radius);
+        if(any(uint2(q)>=threadExtent()))continue;
+        uint2 tap=ThreadSamples[strandIndex(q)];
+        float coverage=smoothstep(.42,2.3,tap.y/4096.);
+        if(coverage>mask){mask=coverage;source=tap.x;}
+    }
+    return mask;
+}
+float4 main(PS_IN input,out float depth:SV_Depth):SV_Target {
+    int2 origin;int scale;
+    if(!threadTile(origin,scale,floor(input.Position.xy)))discard;
+    int2 tile=(int2(input.Position.xy)-origin)*scale;
+    if(any(tile<0)||any(tile+scale>int2(threadExtent())))discard;
+    float4 sum=0.;
+    float nearest=1.e10, guideT=0.;
+    float3 guidePoint=0.;
+    uint guideID=0;
+    depth=0.;
+    LightRig rig=DaylightRig();
+    ThreadLighting scene=(ThreadLighting)0;
+    [loop]for(int j=0;j<scale;j++)[loop]for(int i=0;i<scale;i++){
+        uint at=strandIndex(tile+int2(i,j));
+        uint2 hit=ThreadSamples[at];
+        if(!hit.y)continue;
+        float density=visibleDensity(at);
+        uint2 keys=uint2(hit.x,ThreadSamples[layerBase()+at].x);
+        float4 blend=0.;
+        float transmission=1.;
+        [loop]for(uint layer=0;layer<2;layer++){
+            if(keys[layer]==0xffffffffu || transmission<.025)break;
+            // Reject a rear curtain visible through the face in the strand-only buffer.
+            float separation=threadDepth(keys[layer])-threadDepth(keys.x);
+            float support=1.-smoothstep(24.,58.,separation);
+            if(support<=0.)break;
+            uint id=keys[layer]&2097151u;
+            Trace s=movingThread(PlayerRest[(uint)PlayerRig[48].x+id],id);
+            float4 a=hairClip(s.a.xyz),b=hairClip(s.b.xyz);
+            float2 start=hairScreen(a).xy,d=hairScreen(b).xy-start;
+            float2 sampleXY=floor(input.Position.xy)+(float2(i,j)+.5)/scale-.5;
+            float t=saturate(dot(sampleXY-start,d)/max(.000001,dot(d,d)));
+            float z=lerp(a.z/a.w,b.z/b.w,t);
+            if(z<0 || z>1)continue;
+            t=t*a.w/lerp(b.w,a.w,t);
+            float distance=lerp(a.w,b.w,t);
+            float3 p=lerp(s.a.xyz,s.b.xyz,t);
+            if(distance<nearest){depth=z;nearest=distance;guideID=id;guideT=t;guidePoint=p;}
+            float3 eye=normalize(GetCameraPosition()*float3(-1,1,1)-headPoint(p));
+            // Reconstruct the projection filter so a fine foreground fibre transmits the lock beneath it.
+            float2 axis=abs(d);
+            float major=max(.0001,max(axis.x,axis.y));
+            float2 offset=sampleXY-start;
+            float span=abs(offset.x*d.y-offset.y*d.x)/major;
+            float focal=abs(GetCameraToScreenMatrix()[1][1])*.5*ViewportSize.y;
+            float area=2.15*strandWidth(s,id,strandFade(focal))*focal*scale*length(d)/(major*distance*1000.);
+            if(layer==0 && density<2.5)
+                density=strandDensity(tile+int2(i,j),d,threadDepth(keys.x),density);
+            float coverage=support*area*(1.-smoothstep(0.,1.,span*scale));
+            float weight=transmission*(1.-exp2(-1.65*coverage));
+            // Composite isolated wisps at their own coverage. The lock below carries the remaining opacity.
+            if(layer==1){
+                float backing=max(0.,transmission-exp2(-1.9*density));
+                weight=lerp(weight,backing,smoothstep(1.5,4.,separation)*support);
+            }
+            blend+=float4(lacquer(s,t,p,eye,rig,scene),1.)*weight;
+            transmission-=weight;
+        }
+        float alpha=1.-exp2(-1.9*density);
+        if(blend.w>.00001)sum+=blend*(alpha/blend.w);
+    }
+    float3 lineColor=float3(.008,.004,.021);
+    float2 weights=1.;
+    if(sum.w>.0)weights=rootWeights(guideID,guidePoint);
+    sum*=weights.y;
+    float alpha=sum.w/(scale*scale);
+    if(alpha<.98){
+        uint source;
+        float shell=shellCoverage(tile,scale,source);
+        if(shell>.001 && source!=0xffffffffu){
+            if(sum.w<.001){
+                uint id=source&2097151u;
+                Trace s=movingThread(PlayerRest[(uint)PlayerRig[48].x+id],id);
+                float4 a=hairClip(s.a.xyz),b=hairClip(s.b.xyz);
+                float2 start=hairScreen(a).xy,d=hairScreen(b).xy-start;
+                float t=saturate(dot(floor(input.Position.xy)-start,d)/max(.000001,dot(d,d)));
+                depth=lerp(a.z/a.w,b.z/b.w,t);
+                if(depth<0. || depth>1.)discard;
+                shell*=rootWeights(id,lerp(s.a.xyz,s.b.xyz,t)).x;
+                return float4(Film(lineColor,input.Position.xy*ViewportSize.zw,9),.92*shell);
+            }
+            sum+=float4(lineColor,1.)*(.92*shell*weights.x*(1.-alpha)*scale*scale);
+        }
+    }
+    if(sum.w<.001)discard;
+    uint packed=uint(ThreadContour[uint(input.Position.x)+uint(input.Position.y)*uint(ViewportSize.x)]);
+    float edge=(packed&255u)/255.,rim=(packed>>8)/255.;
+    float3 color=sum.rgb/sum.w;
+    float ink=accentInk((guidePoint-PlayerRig[49].xyz)*1000.,nearest)*smoothstep(.12,.83,edge);
+    color=lerp(color,lineColor+color*.035,weights.x*max(.58*rim,.96*ink));
+    float4 resolved=threadHistory(int2(input.Position.xy),guideID,guideT,nearest,float4(color,sum.w/(scale*scale)));
+    return float4(Film(resolved.rgb,input.Position.xy*ViewportSize.zw,9),resolved.a);
+}

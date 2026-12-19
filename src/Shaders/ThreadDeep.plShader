@@ -1,0 +1,24 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+CAMERA_MODE
+
+[COMPUTESHADER]
+#include <Shaders/Common/GlobalConstants.h>
+#include <Shaders/ThreadView.h>
+#include <Shaders/ThreadHistory.h>
+RWStructuredBuffer<uint2> ThreadVisibility BIND_GROUP(BG_RENDER_PASS);
+[numthreads(8,8,1)]
+void main(uint3 id:SV_DispatchThreadID){
+    uint lane=id.x+id.y*HairMapSize;
+    saveThreadPose(lane);
+    uint sum=0;
+    [unroll]for(uint pair=0;pair<HairPairs;pair++){
+        uint at=shadowAddress(id.xy,pair);
+        uint2 d=ThreadVisibility[at];
+        sum+=d.x;
+        ThreadVisibility[at]=uint2(sum,sum+d.y);
+        sum+=d.y;
+    }
+}

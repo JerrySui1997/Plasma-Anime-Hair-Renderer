@@ -52,3 +52,6 @@ a { color: var(--accent); }
   .portraits { grid-template-columns: 1fr; }
   figcaption { font-size: .8rem; padding: 8px; }
 }
+.montage video { display: block; width: 100%; aspect-ratio: 16 / 9; background: var(--night); }
+#montage { scroll-margin-top: 16px; }
+.montage + p + details li { margin-block: .35rem; color: var(--muted); }

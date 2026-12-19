@@ -2,7 +2,11 @@
 
 **To our knowledge, this is one of the internet’s first public demos to show real-time anime strand rendering in a game alongside its production solver and shader source.** We take the technique further in **Sunny Outbreak** with 27,532 individually shaded strands, 64 simulated lock guides, directional highlights, inked silhouettes and a feathered hairline. This repository includes the production guide solver and strand shaders, a replay of three real Vela locks, and current in-game captures.
 
-![Vela in Sunny Outbreak with the fitted, feathered forehead roots](docs/media/front.jpg)
+## Technical art montage
+
+[![Play the 48-second technical art montage](docs/media/montage-poster.jpg)](https://jerrysui1997.github.io/Plasma-Anime-Hair-Renderer/#montage)
+
+[Watch the montage](https://jerrysui1997.github.io/Plasma-Anime-Hair-Renderer/#montage) for a close-up of the corrected hairline, an overview of artist controls, a side-by-side guide and strand replay, frame-by-frame debug data and two matched lighting captures.
 
 ## Guide-to-render demo
 

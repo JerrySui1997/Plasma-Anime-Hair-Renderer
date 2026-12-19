@@ -23,3 +23,7 @@ The checked-in browser data stores three rear-lock samples from that asset and g
 
 The project’s full-body replay with the fitted groom found zero crossings on the four edited forehead locks over 190 poses. Rear locks still registered 2,023 contacts on frame 58. The forehead fix and full-body replay cover different portions of the groom.
 The published replay samples locks 51, 31 and 50 from left to right in its head-local projection. The checked browser data contains 91 frames and 48 sampled paths in total.
+
+## Technical art montage
+
+The silent MP4 animates the published Vela CPU solver trace at half speed alongside fixed Sunny Outbreak captures. The paired lighting comparison uses the same three-quarter camera. The second capture uses the game review’s local portrait lamp mode. All game stills use the installed groom and strand resolve identified above.

@@ -16,6 +16,27 @@
       <h1>Plasma Anime Hair Renderer</h1>
       <p>Vela’s butterfly cut from nine-point guides to 27,532 rendered strands.</p>
     </header>
+    <section aria-labelledby="montage">
+      <h2 id="montage">Watch the technical art montage</h2>
+      <figure class="montage">
+        <video controls playsinline preload="metadata" poster="media/montage-poster.jpg" aria-label="Plasma Anime Hair Renderer technical art montage">
+          <source src="media/plasma-anime-hair-montage.mp4" type="video/mp4">
+        </video>
+        <figcaption>48 seconds · in-game captures and animated solver replay · silent</figcaption>
+      </figure>
+      <p><a href="media/plasma-anime-hair-montage.mp4">Open or download the MP4</a></p>
+      <details>
+        <summary>Montage transcript</summary>
+        <ol>
+          <li><strong>0:00 · Vela in Sunny Outbreak.</strong> The real-time groom has 27,532 rendered strands and 64 guide slots.</li>
+          <li><strong>0:05 · Hairline.</strong> Two brow sweeps and two short fillers spread the roots across the forehead. Fine strands fade in over 6 mm. Ink ramps in between 7 and 13 mm.</li>
+          <li><strong>0:12 · Artist controls.</strong> AniCharacter provides lock spines, width, depth, twist and taper. Artists set the layer order, clumping and density, and tune the hairline arc, forward sweep, spread and lift.</li>
+          <li><strong>0:20 · Guide-to-groom comparison.</strong> The same three locks play side by side as nine-point guides and 16 follower paths per lock. Each follower interpolates two adjacent guide offsets. A fixed rear game capture shows the finished groom.</li>
+          <li><strong>0:32 · Debug data.</strong> A rest pose overlay, fitted contact knots, strand counts and root and tip shifts show what the 60 Hz solver is doing. Engine checks include posed strand-to-mesh contact and optional GPU guide readback.</li>
+          <li><strong>0:40 · Lighting and ink.</strong> Matched daylight and local lamp captures show tangent-aligned sheen, transmission, deep opacity and inked lock contours on the same groom.</li>
+        </ol>
+      </details>
+    </section>
     <section aria-labelledby="compare">
       <h2 id="compare">Guides to finished groom</h2>
       <p>Three sampled rear locks. Each colour follows the same lock through both diagrams. The in-game capture shows the full groom from a rear perspective.</p>

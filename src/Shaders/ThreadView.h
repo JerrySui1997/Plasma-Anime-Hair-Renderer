@@ -1,5 +1,6 @@
 #include <Shaders/ThreadTile.h>
 #include <Shaders/ThreadCore.h>
+#include <Shaders/ThreadFlight.h>
 #include <Shaders/SunnyProjection.h>
 StructuredBuffer<Trace> PlayerRest BIND_GROUP(BG_RENDER_PASS);
 StructuredBuffer<float4> PlayerRig BIND_GROUP(BG_RENDER_PASS);
@@ -21,17 +22,48 @@ float3 hairScreen(float4 p) {
     return float3((p.xy/max(.001,p.w)*float2(.5,-.5)+.5)*ViewportSize.xy-.5,p.w*1000.);
 }
 
-// The two endpoints index the same head-local guide on either side of a joint.
+// Use identical endpoint positions for visibility, deep shadows, tangents and temporal reprojection.
+void flyThread(inout Trace s,uint id,float q,float wave,float4 a,float4 b,float4 prev,float4 next,float3 shear){
+    uint k=(id&31u)>>2;
+    float t=(id&3u)*.25;
+    float left=min(a.w*24.,1./6.),right=k==7u?0.:min(b.w*24.,1./6.);
+    float4 p=float4(s.a.xyz+flightCurve(prev.xyz,a.xyz,b.xyz,next.xyz,left,right,t),lerp(a.w,b.w,t));
+    float4 r=float4(s.b.xyz+flightCurve(prev.xyz,a.xyz,b.xyz,next.xyz,left,right,t+.25),lerp(a.w,b.w,t+.25));
+    if(k>=2u){
+        uint knot=uint(PlayerRig[48].x)+(id&~3u);
+        if(uint(q)==0u && k<4u)prev.w=0.;
+        prev.xyz+=PlayerRest[knot-4u].a.xyz;
+        a.xyz+=PlayerRest[knot].a.xyz;
+        b.xyz+=PlayerRest[knot+3u].b.xyz;
+        next.xyz+=PlayerRest[knot+(k<7u?7u:3u)].b.xyz;
+        p=flightSpline(p,prev,a,b,next,float(k),t);
+        r=flightSpline(r,prev,a,b,next,float(k),t+.25);
+    }
+    s.a.xyz=p.xyz+threadFlight(id>>5,q,wave,k+t,p.w,shear);
+    s.b.xyz=r.xyz+threadFlight(id>>5,q,wave,k+t+.25,r.w,shear);
+}
+
 Trace movingThread(Trace s,uint id){
     if(PlayerRig[48].w==0.)return s;
     float q=-1.-s.n0.w;
     if(q>=128.)q-=128.;
-    uint at=52u+9u*uint(q)+((id&31u)>>2);
-    float3 a=PlayerRig[at].xyz,b=PlayerRig[at+1].xyz;
+    uint base=52u+9u*uint(q);
+    uint k=(id&31u)>>2;
+    float4 a=PlayerRig[base+k],b=PlayerRig[base+k+1u];
     float t=(id&3u)*.25;
     float3 before=s.b.xyz-s.a.xyz;
-    s.a.xyz+=lerp(a,b,t);
-    s.b.xyz+=lerp(a,b,t+.25);
+    s.a.xyz+=lerp(a.xyz,b.xyz,t);
+    s.b.xyz+=lerp(a.xyz,b.xyz,t+.25);
+    if(k==0u || (base==52u && k<3u))a.w=0.;
+    if(base==52u && k<2u)b.w=0.;
+    if(PlayerRig[61].w>1. && max(a.w,b.w)>0.){
+        float3 shear=0.;
+        if(k>=3u){
+            uint peer=flightNeighbour(PlayerRig[base].w,q);
+            shear=flightShear(q,PlayerRig[base+7u],PlayerRig[59u+9u*peer]);
+        }
+        flyThread(s,id,q,PlayerRig[61].w,a,b,PlayerRig[base+k-1],PlayerRig[base+min(k+2u,8u)],shear);
+    }
 #ifndef THREAD_PROJECT
     float3 swing=cross(normalize(before+.0000001),normalize(s.b.xyz-s.a.xyz+.0000001));
     s.n0.xyz+=cross(swing,s.n0.xyz);

@@ -13,9 +13,11 @@ RWStructuredBuffer<float> ThreadInk BIND_GROUP(BG_RENDER_PASS);
 // Distinguish a depth break inside the cut from open space outside the whole groom.
 float2 gap(int2 p,float z) {
     if(any(uint2(p)>=threadExtent()))return 0.;
-    uint2 v=ThreadSamples[strandIndex(p)];
+    uint at=strandIndex(p);
+    uint2 v=ThreadSamples[at];
+    if(v.x==0xffffffffu)return 1.;
     float behind=threadDepth(v.x)-z;
-    float opacity=threadOpacity(v.y/4096.);
+    float opacity=threadOpacity((v.y+ThreadSamples[layerBase()+at].y)/4096.);
     return 1.-opacity*float2(1.-smoothstep(5.,16.,behind),1.);
 }
 float2 silhouette(int2 p,int2 step,float z){
@@ -34,9 +36,10 @@ void contour(uint2 id,int2 origin,int scale){
     int width=clamp(int(round(scale*(1.+2.*smoothstep(.34,1.95,ppm)))),1,6);
     [loop]for(int j=0;j<scale;j++)[loop]for(int i=0;i<scale;i++){
         int2 p=tile+int2(i,j);
-        uint2 v=ThreadSamples[strandIndex(p)];
-        if(!v.y)continue;
-        float alpha=saturate(v.y/4096.);
+        uint sampleID=strandIndex(p);
+        uint2 v=ThreadSamples[sampleID];
+        if(v.x==0xffffffffu)continue;
+        float alpha=saturate((v.y+ThreadSamples[layerBase()+sampleID].y)/4096.);
         float z=threadDepth(v.x);
         int2 h=int2(width,0),k=int2(0,width);
         float2 x=max(silhouette(p,h,z),silhouette(p,-h,z));

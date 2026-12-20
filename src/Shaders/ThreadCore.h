@@ -2,15 +2,15 @@
 // Input positions to rasterization are in pixel XY and millimetres of view depth.
 struct Trace { float4 a,b,n0,n1; };
 #ifdef THREAD_PROJECT
-void rasterThread(float3 a,float3 b,uint strand,float diameter,float Mass,float Focal,float Distance,float quantum,uint Width,uint Height) {
-  if(min(a.z,b.z)<1. || any(max(a.xy,b.xy)<-1.) || any(min(a.xy,b.xy)>float2(Width,Height)))return;
+void rasterThread(float3 a,float3 b,uint strand,float diameter,float Mass,float Focal,float Distance,float quantum,int4 window) {
+  if(min(a.z,b.z)<1. || any(max(a.xy,b.xy)<window.xy-1) || any(min(a.xy,b.xy)>window.zw))return;
   bool swap=abs(b.y-a.y)>abs(b.x-a.x);
   if(swap) {a.xy=a.yx;b.xy=b.yx;}
   if(b.x<a.x){float3 tmp=a;a=b;b=tmp;}
   float2 slope=(b.yz-a.yz)/max(.0001,b.x-a.x);
   float area=Mass*diameter*Focal*sqrt(1.+slope.x*slope.x)*2./(a.z+b.z);
-  int end=min(int(ceil(b.x)),int(swap?Height:Width));
-  [loop] for(int p=max(0,int(ceil(a.x)));p<end;p++) {
+  int end=min(int(ceil(b.x)),swap?window.w:window.z);
+  [loop] for(int p=max(swap?window.y:window.x,int(ceil(a.x)));p<end;p++) {
     float2 yz=a.yz+(p-a.x)*slope;
     int q=int(floor(yz.x));
     // Interpolate reciprocal view depth along the projected segment.

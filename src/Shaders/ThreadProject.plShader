@@ -19,10 +19,9 @@ void deposit(int2 px,uint key,float area) {
             uint layers=layerBase()+at;
             InterlockedMin(ThreadVisibility[layers].x,next);
         }
-        // Store total and near-hemisphere optical depths independently.
-        uint units=(uint)round(area*4096.);
-        if((key>>21)<1024u)InterlockedAdd(ThreadVisibility[layerBase()+at].y,units);
-        InterlockedAdd(ThreadVisibility[at].y,units);
+        // One integer add per contribution. Reconstruct total density from disjoint hemispheres.
+        uint hemisphere=(key>>21)<1024u?at:layerBase()+at;
+        InterlockedAdd(ThreadVisibility[hemisphere].y,(uint)round(area*4096.));
     }
 }
 #define THREAD_PROJECT
@@ -58,5 +57,5 @@ void main(uint3 id:SV_DispatchThreadID) {
     threadTile(origin,scale,0.);
     a.xy=(a.xy+.5-origin)*scale-.5;
     b.xy=(b.xy+.5-origin)*scale-.5;
-    rasterThread(a,b,id.x,width,2.15,focal*scale,center,threadQuantum(),threadExtent().x,threadExtent().y);
+    rasterThread(a,b,id.x,width,2.15,focal*scale,center,threadQuantum(),threadWindow(origin,scale));
 }

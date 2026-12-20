@@ -16,6 +16,19 @@
       <h1>Plasma Anime Hair Renderer</h1>
       <p>Vela’s butterfly cut from nine-point guides to 27,532 rendered strands.</p>
     </header>
+    <section aria-labelledby="motion">
+      <h2 id="motion">Latest sprint motion</h2>
+      <p>Watch the crown lift after push-off, the rear locks spread through the stride, and the outer layers settle after braking. Both views use the same groom, sprint, camera and lighting.</p>
+      <figure class="montage">
+        <video controls playsinline preload="metadata" poster="media/vela-sprint-motion-poster.jpg" aria-label="Matched comparison of previous and latest Vela sprint motion">
+          <source src="media/vela-sprint-motion.mp4" type="video/mp4">
+        </video>
+        <figcaption>16 seconds · Sunny Outbreak DX12 studio · 60 fps · silent</figcaption>
+      </figure>
+      <p><a href="media/vela-sprint-motion.mp4">Open or download the sprint comparison</a></p>
+      <p>Close orbit at real speed (0:00), push-off and stride at one-third speed (0:04), and fixed rear at real speed (0:12).</p>
+      <p><a href="https://github.com/JerrySui1997/Plasma-Anime-Hair-Renderer/blob/main/docs/integration.md#sprint-motion-verification">Read the motion and GPU verification notes</a></p>
+    </section>
     <section aria-labelledby="materials">
       <h2 id="materials">Hair material study</h2>
       <p>Vela holds a neutral pose while the camera repeats the same studio orbit for six strand finishes.</p>
@@ -39,7 +52,7 @@
       </div>
     </section>
     <section aria-labelledby="montage">
-      <h2 id="montage">Watch the in-engine hair montage</h2>
+      <h2 id="montage">Guide and hairline debug montage</h2>
       <figure class="montage">
         <video controls playsinline preload="metadata" poster="media/vela-in-engine-poster.jpg" aria-label="Vela’s hair and live debug views in Sunny Outbreak">
           <source src="media/vela-in-engine-montage.mp4" type="video/mp4">
@@ -77,7 +90,7 @@
         <label><input id="planes" type="checkbox"> Contact knots</label>
       </div>
       <p id="legend"></p>
-      <p class="note">The engine solver ran at 60 Hz. This viewer plays back sampled guide offsets at 30 Hz and interpolates the follower stations as the strand shader does. The game image stays fixed while you scrub.</p>
+      <p class="note">The engine solver ran at 60 Hz. This viewer plays back sampled guide offsets at 30 Hz and linearly interpolates those offsets along the sampled strands. The game image stays fixed while you scrub.</p>
       <details>
         <summary>Inspect the selected frame</summary>
         <div class="readout"><table><thead><tr><th>Lock</th><th>Full strand count</th><th>Fitted planes</th><th>Root offset</th><th>Tip offset</th></tr></thead><tbody id="values"></tbody></table></div>

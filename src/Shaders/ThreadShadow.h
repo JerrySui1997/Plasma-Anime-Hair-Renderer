@@ -49,7 +49,9 @@ float hairTransmission(float3 delta,float3 sun,float bias){
     float4 lightPass=exp2(-columns*.00136);
     float2 uv=frac(s.xy);
     float2 rows=lerp(lightPass.xz,lightPass.yw,uv.x);
-    return lerp(rows.x,rows.y,uv.y);
+    // Long moving locks leave the head's fixed coverage. Feather transmission across the outer 72 mm.
+    float2 edge=min(s.xy,HairMapSize-1.-s.xy);
+    return lerp(1.,lerp(rows.x,rows.y,uv.y),smoothstep(0.,36.,min(edge.x,edge.y)));
 }
 float hairOcclusion(float3 delta,float3 sun,float bias){
     return 1.-hairTransmission(delta,sun,bias);

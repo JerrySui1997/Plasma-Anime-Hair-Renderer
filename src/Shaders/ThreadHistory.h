@@ -26,14 +26,29 @@ float4 threadHistory(int2 pixel,uint id,float t,float distance,float4 current){
     float4 refHead=historyRow(prev+50);
     float3 view=headLocalDirection(normalize(GetCameraPosition()*float3(-1,1,1)-PlayerRig[50].xyz));
     float viewMatch=dot(view,historyRow(prev+633).xyz);
+    float finish=PlayerRig[54].w;
     if(stamp>1 && uint(refHead.w)==stamp-1 && all(oldTile.xy==ViewportSize.xy) &&
-       length(refHead.xyz-PlayerRig[50].xyz)<.5 && viewMatch>.96){
-        float3 p=lerp(rest.a.xyz,rest.b.xyz,t);
+       length(refHead.xyz-PlayerRig[50].xyz)<.5 && viewMatch>.96 &&
+       (finish<7. || finish==historyRow(prev+54).w)){
         if(historyRow(prev+48).w!=0. && lock<64u){
-            uint node=prev+52+9*lock+((id&31u)>>2);
-            p+=lerp(historyRow(node).xyz,historyRow(node+1).xyz,((id&3u)+t)*.25);
+            uint base=prev+52+9*lock,k=(id&31u)>>2;
+            float4 a=historyRow(base+k),b=historyRow(base+k+1);
+            float f=(id&3u)*.25;
+            rest.a.xyz+=lerp(a.xyz,b.xyz,f);
+            rest.b.xyz+=lerp(a.xyz,b.xyz,f+.25);
+            if(k==0u || (lock==0u && k<3u))a.w=0.;
+            if(lock==0u && k<2u)b.w=0.;
+            float wave=historyRow(prev+61u).w;
+            if(wave>1. && max(a.w,b.w)>0.){
+                float3 shear=0.;
+                if(k>=3u){
+                    uint peer=flightNeighbour(historyRow(base).w,phase);
+                    shear=flightShear(phase,historyRow(base+7u),historyRow(prev+59u+9u*peer));
+                }
+                flyThread(rest,id,phase,wave,a,b,historyRow(base+k-1),historyRow(base+min(k+2u,8u)),shear);
+            }
         }
-        float4 q=float4(p,1.);
+        float4 q=float4(lerp(rest.a.xyz,rest.b.xyz,t),1.);
         float4 world=float4(-dot(historyRow(prev+9),q),dot(historyRow(prev+10),q),dot(historyRow(prev+11),q),1.);
         float w=dot(historyRow(prev+631),world);
         float2 xy=float2(dot(historyRow(prev+628),world),dot(historyRow(prev+629),world));

@@ -48,7 +48,8 @@ StructuredBuffer<float> ThreadContour BIND_GROUP(BG_RENDER_PASS);
 float visibleDensity(uint at){
     uint2 tap=ThreadSamples[at];
     float nearWeight=1.-smoothstep(-69.,0.,threadDepth(tap.x));
-    return lerp(float(tap.y),float(ThreadSamples[layerBase()+at].y),nearWeight)/4096.;
+    uint total=tap.y+ThreadSamples[layerBase()+at].y;
+    return lerp(float(total),float(tap.y),nearWeight)/4096.;
 }
 // A narrow elliptical filter follows the tangent and rejects unrelated depth layers.
 float strandDensity(int2 pixel,float2 axis,float z,float center){
@@ -106,13 +107,17 @@ float shellCoverage(int2 tile,int scale,out uint source){
         int2 d=int2((i&1)?1:-1,(i&2)?1:-1);
         int2 q=p+(i<4?d*max(1,int(round(.707*radius))):(i<6?int2(d.x,0):int2(0,d.x))*radius);
         if(any(uint2(q)>=threadExtent()))continue;
-        uint2 tap=ThreadSamples[strandIndex(q)];
-        float coverage=smoothstep(.42,2.3,tap.y/4096.);
+        uint at=strandIndex(q);
+        uint2 tap=ThreadSamples[at];
+        if(tap.x==0xffffffffu)continue;
+        float coverage=smoothstep(.42,2.3,(tap.y+ThreadSamples[layerBase()+at].y)/4096.);
         if(coverage>mask){mask=coverage;source=tap.x;}
     }
     return mask;
 }
 float4 main(PS_IN input,out float depth:SV_Depth):SV_Target {
+    uint review=(uint)PlayerRig[54].w;
+    ThreadFinish finish=threadFinish(review);
     int2 origin;int scale;
     if(!threadTile(origin,scale,floor(input.Position.xy)))discard;
     int2 tile=(int2(input.Position.xy)-origin)*scale;
@@ -127,7 +132,7 @@ float4 main(PS_IN input,out float depth:SV_Depth):SV_Target {
     [loop]for(int j=0;j<scale;j++)[loop]for(int i=0;i<scale;i++){
         uint at=strandIndex(tile+int2(i,j));
         uint2 hit=ThreadSamples[at];
-        if(!hit.y)continue;
+        if(hit.x==0xffffffffu)continue;
         float density=visibleDensity(at);
         uint2 keys=uint2(hit.x,ThreadSamples[layerBase()+at].x);
         float4 blend=0.;
@@ -167,7 +172,7 @@ float4 main(PS_IN input,out float depth:SV_Depth):SV_Target {
                 float backing=max(0.,transmission-exp2(-1.9*density));
                 weight=lerp(weight,backing,smoothstep(1.5,4.,separation)*support);
             }
-            blend+=float4(lacquer(s,t,p,eye,rig,scene),1.)*weight;
+            blend+=float4(lacquer(s,id,t,p,eye,rig,finish,scene),1.)*weight;
             transmission-=weight;
         }
         float alpha=1.-exp2(-1.9*density);
@@ -191,7 +196,7 @@ float4 main(PS_IN input,out float depth:SV_Depth):SV_Target {
                 depth=lerp(a.z/a.w,b.z/b.w,t);
                 if(depth<0. || depth>1.)discard;
                 shell*=rootWeights(id,lerp(s.a.xyz,s.b.xyz,t)).x;
-                return float4(Film(lineColor,input.Position.xy*ViewportSize.zw,9),.92*shell);
+                return float4(Film(lineColor,input.Position.xy*ViewportSize.zw,9),(review==3u?.25:.92)*shell);
             }
             sum+=float4(lineColor,1.)*(.92*shell*weights.x*(1.-alpha)*scale*scale);
         }
@@ -201,7 +206,10 @@ float4 main(PS_IN input,out float depth:SV_Depth):SV_Target {
     float edge=(packed&255u)/255.,rim=(packed>>8)/255.;
     float3 color=sum.rgb/sum.w;
     float ink=accentInk((guidePoint-PlayerRig[49].xyz)*1000.,nearest)*smoothstep(.12,.83,edge);
-    uint review=(uint)PlayerRig[54].w;
+    if(review==3u){
+        float gray=.35*saturate(dot(color,float3(.5,.8,.3)));
+        return float4(float3(.19,.22,.28)+gray,.44*saturate(alpha));
+    }
     if(review==4u){
         float phase=-1.-PlayerRest[(uint)PlayerRig[48].x+guideID].n0.w;
         uint lock=(uint)(phase>=128.?phase-128.:phase);

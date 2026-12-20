@@ -1,5 +1,61 @@
-// Artist controls for surface R, transmission TT and pigment-filtered internal TRT.
-static const float3 LobeGain=float3(.98,.72,.58);
+struct ThreadFinish {
+    float3 gains, broadTint, strokeTint;
+    float roughness, bandWidth, stroke;
+    uint preset;
+};
+ThreadFinish threadFinish(uint shot){
+    ThreadFinish f;
+    f.gains=float3(.98,.72,.58); // Surface R, transmission TT and pigment-filtered internal TRT.
+    f.broadTint=float3(.09,.045,.22);
+    f.strokeTint=float3(1.08,.48,2.25);
+    f.roughness=f.bandWidth=f.stroke=1.;
+    f.preset=shot;
+    switch(shot){
+    case 8: // Matte violet
+        f.gains=float3(.53,.65,.43);
+        f.roughness=1.62; f.bandWidth=1.47; f.stroke=.14;
+        break;
+    case 9: // Lacquered violet
+        f.gains=float3(1.36,.72,.66);
+        f.roughness=.58; f.bandWidth=.78; f.stroke=1.74;
+        f.strokeTint=float3(1.62,1.14,2.12);
+        break;
+    case 10: // Copper ombre
+        f.gains=float3(.92,.91,.72);
+        f.roughness=1.12; f.bandWidth=1.09; f.stroke=.70;
+        f.broadTint=float3(.20,.087,.030);
+        f.strokeTint=float3(1.58,.68,.24);
+        break;
+    case 11: // Black with teal locks
+        f.gains=float3(.94,.80,.68);
+        f.roughness=.86; f.stroke=.82;
+        f.broadTint=float3(.044,.12,.15);
+        f.strokeTint=float3(.26,1.28,1.72);
+        break;
+    case 12: // Pearl silver
+        f.gains=float3(.93,1.03,.58);
+        f.roughness=1.30; f.bandWidth=1.27; f.stroke=.58;
+        f.broadTint=float3(.15,.20,.27);
+        f.strokeTint=float3(.88,1.10,1.47);
+        break;
+    }
+    return f;
+}
+float3 finishPigment(float3 pigment, uint preset, uint id, float t, float lock){
+    if(preset<10u || preset>12u)return pigment;
+    // The staged groom has 32 segments per strand. Keep its authored pigment variation.
+    float along=(float(id&31u)+t)/32.;
+    float grain=.67+1.30*dot(pigment,float3(.30,.57,.13));
+    if(preset==10u)
+        return saturate(grain*lerp(float3(.27,.113,.073),float3(.81,.435,.198),smoothstep(.20,.91,along)));
+    if(preset==11u){
+        uint group=(uint)floor(lock);
+        bool dyed=group==16u || group==17u || group==50u || group==51u;
+        float3 teal=lerp(float3(.14,.37,.42),float3(.18,.75,.70),smoothstep(.12,.75,along));
+        return saturate(grain*(dyed?teal:float3(.125,.17,.24)));
+    }
+    return saturate(grain*lerp(float3(.52,.59,.69),float3(.76,.78,.84),smoothstep(.04,.58,along)));
+}
 float longitudinal(float a,float width){
     float x=a/width;
     return exp2(-x*x);
@@ -45,7 +101,8 @@ ThreadLighting threadLighting(float3 world,float3 normal,float3 view,float3 base
     scene.sampled=true;
     return scene;
 }
-float3 lacquer(Trace s,float t,float3 p,float3 view,LightRig sky,inout ThreadLighting scene){
+float3 lacquer(Trace s,uint id,float t,float3 p,float3 view,LightRig sky,ThreadFinish finish,
+                inout ThreadLighting scene){
     float3 sun=normalize(sky.sun);
     float3 l=headLocalDirection(sun),v=headLocalDirection(view);
     float3 delta=(p-PlayerRig[49].xyz)*1000.;
@@ -76,6 +133,7 @@ float3 lacquer(Trace s,float t,float3 p,float3 view,LightRig sky,inout ThreadLig
     float cel=smoothstep(-.21,.12,lit+open*(.055*area-.1*sideShade));
     float warm=cel*(1.-.92*occ);
     float3 pigment=lerp(threadColor((uint)s.a.w),threadColor((uint)s.b.w),t);
+    pigment=finishPigment(pigment,finish.preset,id,t,lock);
     float3 base=pow(pigment,2.2);
     if(cut && q>=40.)base*=.83;
     if(!scene.sampled)scene=threadLighting(world,n,view,base,sky);
@@ -94,8 +152,8 @@ float3 lacquer(Trace s,float t,float3 p,float3 view,LightRig sky,inout ThreadLig
     float along=delta.z-127.+bow+11.*v.z-13.*radial.y*abs(v.x)+9.*l.x*radial.x;
     float band=along-3.2*area-3.*u*area;
     // Stable lock-scale roughness with a smaller continuous fibre-scale perturbation.
-    float rough=clamp(.235+.043*sin(7.31*index+1.7)+.021*area+.014*fiber+.022*sideShade,.15,.34);
-    float wide=longitudinal(band,13.+3.*ridge);
+    float rough=finish.roughness*clamp(.235+.043*sin(7.31*index+1.7)+.021*area+.014*fiber+.022*sideShade,.15,.34);
+    float wide=longitudinal(band,finish.bandWidth*(13.+3.*ridge));
     float flash=(1.-.65*occ)*smoothstep(.04,.34,facing);
     float dark=(1.-.82*bang)*(1.-.72*warm);
     float shift=.065+.036*area;
@@ -107,7 +165,7 @@ float3 lacquer(Trace s,float t,float3 p,float3 view,LightRig sky,inout ThreadLig
     float arc=1.-sqrt(saturate(1.-x*x));
     float offset=band+clamp(8.*(a+shift),-6.,6.)+(8.*area-1.)*(1.-x*x)-2.8*lane*lane*lane;
     float width=(2.45+.55*area+(9.+4.*lane*area)*arc)*(1.-smoothstep(.95,1.03,x));
-    float core=saturate(.5+(width-abs(offset))*.95)*saturate(width*2.);
+    float core=saturate(.5+(width*finish.bandWidth-abs(offset))*.95)*saturate(width*2.);
     float sinL=dot(tangent,l),sinV=dot(tangent,v);
     float3 perpL=l-tangent*sinL,perpV=v-tangent*sinV;
     float cosPhi=clamp(dot(perpL,perpV)*rsqrt(max(.0001,dot(perpL,perpL)*dot(perpV,perpV))),-1.,1.);
@@ -129,14 +187,14 @@ float3 lacquer(Trace s,float t,float3 p,float3 view,LightRig sky,inout ThreadLig
     color*=1.+.026*fiber;
     float3 reflection=fill*.68+direct*(.23+.49*cel)+scene.bounce+scene.lamps;
     float stroke=core*(.60+.40*shine.x)*(.075+.925*cel)*(.85+.15*area);
-    float violet=wide*(.56+.44*shine.y)*(.51+.49*ridge);
-    color+=reflection*LobeGain.x*flash*(
-        float3(.09,.045,.22)*violet
-        +float3(1.08,.48,2.25)*stroke);
+    float sheen=wide*(.56+.44*shine.y)*(.51+.49*ridge);
+    color+=reflection*finish.gains.x*flash*(
+        finish.broadTint*sheen
+        +finish.strokeTint*(stroke*finish.stroke));
     float thin=1.-smoothstep(.02,.095,s.n1.w);
-    color+=key*(LobeGain.x*R*.024
-        +LobeGain.y*TT*tint*(.078+.36*thin)
-        +LobeGain.z*TRT*base*(.18+.34*wide));
+    color+=key*(finish.gains.x*R*.024
+        +finish.gains.y*TT*tint*(.078+.36*thin)
+        +finish.gains.z*TRT*base*(.18+.34*wide));
     float flank=smoothstep(.2,.8,abs(u));
     color*=1.+(.155*ridge-.15*flank)*(1.-smoothstep(78.,182.,delta.z));
     float rim=pow(1.-saturate(facing),2.4)*(1.-occ);

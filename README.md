@@ -1,6 +1,16 @@
 # Plasma Anime Hair Renderer
 
-**To our knowledge, this is one of the internet’s first public demos to show real-time anime strand rendering in a game alongside its production solver and shader source.** We take the technique further in **Sunny Outbreak** with 27,532 individually shaded strands, 64 simulated lock guides, directional highlights, inked silhouettes and a feathered hairline. This repository includes the production guide solver and strand shaders, a replay of three real Vela locks, and current in-game captures.
+**To our knowledge, this is one of the internet’s first public demos to show real-time anime strand rendering in a game alongside its production solver and shader source.** We take the technique further in **Sunny Outbreak** with 27,532 individually shaded strands, 64 simulated lock guides, directional highlights, inked silhouettes and a feathered hairline. This repository includes the production guide solver and strand shaders, a replay of three real Vela locks, and in-engine captures.
+
+## Latest sprint motion
+
+[![Play the matched in-engine sprint comparison](docs/media/vela-sprint-motion-poster.jpg)](https://jerrysui1997.github.io/Plasma-Anime-Hair-Renderer/#motion)
+
+[Watch the 16-second comparison](https://jerrysui1997.github.io/Plasma-Anime-Hair-Renderer/#motion). Both sides use the same Vela groom, sprint input, camera and lighting in Sunny Outbreak’s clean studio. The video shows a close orbit at full speed, the push-off and stride at one-third speed, and a fixed rear view through braking and settling.
+
+The roots stay pinned to the head. The stride response ramps in after push-off, the upper locks lift with the head and shoulders, and four damped bends on each side carry motion down the lengths. The GPU curves the posed strands through the guide knots and blends a small amount of neighbouring guide motion into the edges of each lock. That keeps the outer strands moving with their own arcs as the groom fans out and settles. The visible strands, deep shadows and temporal history all follow the same deformation.
+
+The updated solver and strand shaders are under [src](src). [Motion verification](docs/integration.md#sprint-motion-verification) covers the sampled body and garment contact checks and the DX12 measurements.
 
 ## Hair material study
 
@@ -14,7 +24,7 @@ The original, matte, and lacquered violet finishes share the same strand pigment
 
 [Compare the same six finishes from the rear](docs/media/vela-material-rear.jpg) to see the gradient and accent locks across the full length.
 
-## In-engine hair montage
+## Guide and hairline debug montage
 
 [![Play Vela’s in-engine hair footage and live debug views](docs/media/vela-in-engine-poster.jpg)](https://jerrysui1997.github.io/Plasma-Anime-Hair-Renderer/#montage)
 
@@ -62,4 +72,4 @@ The default command builds a three-lock procedural fixture and writes plasma-hai
 - [Strand shaders](src/Shaders) contain projection, deep opacity, contour, history and final lighting source.
 - [Integration and verification notes](docs/integration.md) describe the buffer contract, dependencies and capture provenance.
 
-The interactive player replays the production CPU solver’s output. Running the full GPU renderer requires a Plasma render-graph host with Sunny’s scene and actor-light bindings.
+The interactive player replays sampled CPU guide data from the original guide study. Running the full GPU renderer requires a Plasma render-graph host with Sunny’s scene and actor-light bindings.

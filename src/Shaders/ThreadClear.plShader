@@ -19,9 +19,10 @@ void main(uint3 id:SV_DispatchThreadID) {
     float3 bounds=threadBounds();
     threadGrid(bounds,origin,scale);
     float2 center=(bounds.xy+.5-origin)*scale-.5;
-    float radius=bounds.z*scale+12.;
-    int2 start=max(int2(0,0),int2(floor(center-radius)));
-    int2 end=min(int2(threadExtent()),int2(ceil(center+radius)));
+    float radius=bounds.z*scale+ThreadGuard;
+    int4 window=threadWindow(origin,scale);
+    int2 start=max(window.xy,int2(floor(center-radius)));
+    int2 end=min(window.zw,int2(ceil(center+radius)));
     [loop]for(int y=start.y+int(id.y);y<end.y;y+=320)
         [loop]for(int x=start.x+int(id.x);x<end.x;x+=320){
             uint at=strandIndex(uint2(x,y));

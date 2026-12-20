@@ -2,6 +2,18 @@
 
 **To our knowledge, this is one of the internet’s first public demos to show real-time anime strand rendering in a game alongside its production solver and shader source.** We take the technique further in **Sunny Outbreak** with 27,532 individually shaded strands, 64 simulated lock guides, directional highlights, inked silhouettes and a feathered hairline. This repository includes the production guide solver and strand shaders, a replay of three real Vela locks, and current in-game captures.
 
+## Hair material study
+
+[![Play the 18-second in-engine material reel](docs/media/vela-hair-materials-poster.jpg)](https://jerrysui1997.github.io/Plasma-Anime-Hair-Renderer/#materials)
+
+[Watch the material reel](https://jerrysui1997.github.io/Plasma-Anime-Hair-Renderer/#materials) or [open the MP4](https://jerrysui1997.github.io/Plasma-Anime-Hair-Renderer/media/vela-hair-materials.mp4). Vela holds a neutral pose in Sunny Outbreak while the camera repeats the same studio orbit for six shader presets.
+
+The original, matte, and lacquered violet finishes share the same strand pigment. They show the effect of longitudinal roughness and highlight width, strength, and tint. The strand shader also weights surface reflection, transmission, and internal reflection separately. Copper ombré and pearl silver vary pigment from root to tip. The black and teal finish dyes four guide locks while retaining the groom’s per-strand variation.
+
+![Matched profile views of original violet, matte violet, lacquered violet, copper ombré, black with teal locks, and pearl silver](docs/media/vela-material-profile.jpg)
+
+[Compare the same six finishes from the rear](docs/media/vela-material-rear.jpg) to see the gradient and accent locks across the full length.
+
 ## In-engine hair montage
 
 [![Play Vela’s in-engine hair footage and live debug views](docs/media/vela-in-engine-poster.jpg)](https://jerrysui1997.github.io/Plasma-Anime-Hair-Renderer/#montage)
